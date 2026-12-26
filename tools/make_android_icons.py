@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from pathlib import Path
+from statistics import median
 
 from PIL import Image, ImageDraw
 
@@ -48,6 +49,7 @@ DENSITIES = {
 ADAPTIVE_CANVAS_DP = 108.0
 SAFE_RADIUS_DP = 31.0   # 아트워크 외접원 반지름을 이 값에 맞춤 (안전 영역 33dp 안쪽 + 여유 2dp)
 FG_MASTER_PX = 1080     # 10px / dp 마스터
+EDGE_INSET_PX = 3       # 테두리 확장에 쓰는 가장자리 줄 — 원본 모서리의 튀는 픽셀(1개) 회피
 
 # 레거시 아이콘(Android 7 이하·일부 실행기) — Android Studio 기본 템플릿과 비슷한 여백·둥근 모서리
 LEGACY_FILL = 0.90      # 캔버스 대비 둥근 사각형 변 길이 비율
@@ -175,11 +177,14 @@ def make_foreground_master(src: Image.Image, cx: float, cy: float, art_r: float)
     w, h = src.size
     px_per_dp = FG_MASTER_PX / ADAPTIVE_CANVAS_DP          # 10 px/dp
     dp_per_src_px = SAFE_RADIUS_DP / art_r
-    scaled_size = round(w * dp_per_src_px * px_per_dp)      # ~844px
-    scaled = src.resize((scaled_size, scaled_size), Image.LANCZOS)
+    # 가장자리 3px 을 잘라낸 영역으로 축소 → 확장에 쓸 테두리 줄이 깨끗함
+    inset = EDGE_INSET_PX
+    work = src.crop((inset, inset, w - inset, h - inset))
+    scaled_size = round(work.width * dp_per_src_px * px_per_dp)  # ~841px
+    scaled = work.resize((scaled_size, scaled_size), Image.LANCZOS)
 
-    ox = round(FG_MASTER_PX / 2 - cx * dp_per_src_px * px_per_dp)
-    oy = round(FG_MASTER_PX / 2 - cy * dp_per_src_px * px_per_dp)
+    ox = round(FG_MASTER_PX / 2 - (cx - inset) * dp_per_src_px * px_per_dp)
+    oy = round(FG_MASTER_PX / 2 - (cy - inset) * dp_per_src_px * px_per_dp)
 
     canvas = Image.new("RGB", (FG_MASTER_PX, FG_MASTER_PX))
     canvas.paste(scaled, (ox, oy))
@@ -202,17 +207,23 @@ def make_foreground_master(src: Image.Image, cx: float, cy: float, art_r: float)
             (scaled_size, bottom_h), Image.BILINEAR
         )
         canvas.paste(strip, (ox, oy + scaled_size))
-    # 네 모서리 — 원본 모서리 색으로 채움
+    # 네 모서리 — 모서리 주변 6×6 픽셀의 중앙값(노이즈 제거)으로 채움
+    def corner_color(x0: int, y0: int) -> tuple[int, int, int]:
+        block = scaled.crop((x0, y0, x0 + 6, y0 + 6))
+        px = block.load()
+        data = [px[x, y] for y in range(6) for x in range(6)]
+        return tuple(round(median(c[i] for c in data)) for i in range(3))  # type: ignore[return-value]
+
     corners = [
-        (0, 0, ox, oy, (0, 0)),
-        (ox + scaled_size, 0, right_w, oy, (scaled_size - 1, 0)),
-        (0, oy + scaled_size, ox, bottom_h, (0, scaled_size - 1)),
+        (0, 0, ox, oy, corner_color(0, 0)),
+        (ox + scaled_size, 0, right_w, oy, corner_color(scaled_size - 6, 0)),
+        (0, oy + scaled_size, ox, bottom_h, corner_color(0, scaled_size - 6)),
         (ox + scaled_size, oy + scaled_size, right_w, bottom_h,
-         (scaled_size - 1, scaled_size - 1)),
+         corner_color(scaled_size - 6, scaled_size - 6)),
     ]
-    for rx, ry, cw, ch, src_xy in corners:
+    for rx, ry, cw, ch, color in corners:
         if cw > 0 and ch > 0:
-            canvas.paste(Image.new("RGB", (cw, ch), scaled.getpixel(src_xy)), (rx, ry))
+            canvas.paste(Image.new("RGB", (cw, ch), color), (rx, ry))
     return canvas
 
 
