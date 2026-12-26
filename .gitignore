@@ -20,3 +20,7 @@ android/keystore.properties
 *.apk
 *.aab
 artifacts/
+
+# Python
+__pycache__/
+*.pyc
