@@ -571,6 +571,12 @@
               <option value="3">3명</option>
               <option value="4">4명</option>
               <option value="5">5명</option>
+              <option value="6">6명</option>
+              <option value="7">7명</option>
+              <option value="8">8명</option>
+              <option value="9">9명</option>
+              <option value="10">10명</option>
+              <option value="11">11명</option>
             </select>
           </div>
         </div>
@@ -823,6 +829,8 @@
 
   // Simplified Korean earned income withholding tax (monthly approximation)
   function calcIncomeTaxMonthly(taxableMonthly, familyCount) {
+    // 국세청 근로소득 간이세액표 기준 부양가족은 본인 포함 1~11명
+    const family = Math.min(11, Math.max(1, Math.floor(Number(familyCount) || 1)));
     if (taxableMonthly <= 1060000) return 0;
     const annual = taxableMonthly * 12;
     // 근로소득공제
@@ -835,7 +843,7 @@
     earnedDed = Math.min(earnedDed, 20000000);
 
     const incomeAmt = annual - earnedDed;
-    const personalDed = familyCount * 1500000;
+    const personalDed = family * 1500000;
     const pensionDed = Math.min(Math.max(taxableMonthly, 410000), 6590000) * 0.05 * 12;
     // 특별소득공제 간이 (국세청 간이세액표 근사)
     let specialDed = 0;
@@ -844,8 +852,8 @@
     else if (annual <= 70000000) specialDed = 3100000 + annual * 0.015;
     else if (annual <= 120000000) specialDed = 3100000 + annual * 0.005;
     else specialDed = 3100000;
-    if (familyCount === 2) specialDed += 500000;
-    else if (familyCount >= 3) specialDed += 1000000 + (familyCount - 3) * 500000;
+    if (family === 2) specialDed += 500000;
+    else if (family >= 3) specialDed += 1000000 + (family - 3) * 500000;
 
     const taxBase = Math.max(0, incomeAmt - personalDed - pensionDed - specialDed);
     let calcTax = 0;
@@ -863,7 +871,7 @@
     credit = Math.min(credit, creditCap);
 
     const finalAnnual = Math.max(0, calcTax - credit);
-    return floor10(finalAnnual / 12);
+    return Math.max(0, floor10(finalAnnual / 12));
   }
 
   function calcSalary(grossMonthly, nonTaxMonthly, family, year, eiProposed) {
@@ -893,7 +901,7 @@
 
   salAmount.value = LS.get('sc_amount', payMode === 'annual' ? '3600' : '300');
   salNontax.value = LS.get('sc_nontax', '20');
-  salFamily.value = LS.get('sc_family', '1');
+  salFamily.value = String(Math.min(11, Math.max(1, parseInt(LS.get('sc_family', '1'), 10) || 1)));
   salEiProposed.checked = LS.get('sc_eiprop', '0') === '1';
 
   function renderPayModeUI() {
@@ -929,7 +937,7 @@
     const raw = (parseFloat(salAmount.value) || 0) * 10000;
     const grossMonthly = payMode === 'annual' ? raw / 12 : raw;
     const nonTax = (parseFloat(salNontax.value) || 0) * 10000;
-    const family = parseInt(salFamily.value, 10) || 1;
+    const family = Math.min(11, Math.max(1, parseInt(salFamily.value, 10) || 1));
     const eiProp = salEiProposed.checked;
 
     document.getElementById('sal-amount-sub').textContent = payMode === 'annual'
