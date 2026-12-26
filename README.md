@@ -52,7 +52,7 @@ AdMob ID 3개(앱 ID `ca-app-pub-5175436673611927~5488918676`, 배너 `…/16574
 그린 아이콘(`store/icon-1024.png`, 계산기 + ₩ 동전)을 사용합니다.
 
 - Play 스토어 등록용: `store/icon-512.png` (512×512 RGB, 투명 없음)
-- 런처 아이콘: `android-res/mipmap-*` (레거시 둥근 사각형·원형 + adaptive 전경 108dp·배경 `#169570`).
+- 런처 아이콘: `android-res/mipmap-*` (레거시 둥근 사각형·원형 + adaptive 전경 108dp·배경 `#15956F`).
   빌드 때 `.github/scripts/inject_admob_meta.py` → `inject_app_icon.py` 가 새 템플릿 아이콘 위에 복사합니다.
 - 아이콘을 바꿀 때는 `store/icon-1024.png` 를 교체하고 `python3 tools/make_android_icons.py` 로
   `store/icon-512.png` 와 `android-res/` 를 다시 만든 뒤 커밋하세요 (Pillow 필요, CI 에서는 실행 안 함).
