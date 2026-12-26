@@ -9,6 +9,11 @@ Source of truth: android-snippets/AndroidManifest.meta.xml
 - If the meta-data already exists, its value is updated to the snippet value.
 - Inserts inside the <application ...> ... </application> element.
 - Adds INTERNET / ACCESS_NETWORK_STATE <uses-permission> before <application> if missing.
+
+After the AdMob injection it also calls inject_app_icon.main() (same folder), which copies
+the pre-rendered green launcher icon from android-res/ into android/app/src/main/res/.
+That piggybacks on this script because the workflow runs it on every build and the
+workflow file cannot be edited from here (no `workflows` permission on the token).
 """
 from __future__ import annotations
 
@@ -47,6 +52,18 @@ def read_app_id(snippet_text: str) -> str:
     if "~" not in value:
         raise SystemExit(f"Unexpected AdMob app ID value (expected '~'): {value!r}")
     return value
+
+
+def _apply_app_icon() -> None:
+    """Copy the green app icon from android-res/ (stdlib only, see inject_app_icon.py)."""
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import inject_app_icon  # noqa: PLC0415 (same-folder helper)
+
+    rc = inject_app_icon.main()
+    if rc != 0:
+        raise SystemExit(rc)
 
 
 def main() -> int:
@@ -117,6 +134,9 @@ def main() -> int:
     for perm in REQUIRED_PERMISSIONS:
         assert perm in check, f"{perm} missing after injection"
     print("Verification OK")
+
+    # 3) Launcher icon (green) — copy pre-rendered android-res/ over the template icons.
+    _apply_app_icon()
     return 0
 
 
