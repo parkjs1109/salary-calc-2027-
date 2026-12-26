@@ -1,0 +1,23 @@
+{
+  "name": "salary-calc-2027-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "2027 급여 계산기 — Capacitor + AdMob Android 앱 패키지",
+  "scripts": {
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "open:android": "cap open android",
+    "build:aab": "cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor-community/admob": "9.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AndroidManifest.xml 에 붙여 넣을 AdMob 스니펫
+  (대상 파일: android/app/src/main/AndroidManifest.xml)
+  npx cap add android 를 실행한 뒤 위 파일을 열어서 아래 내용을 반영하세요.
+  ※ 이 파일은 참고용 스니펫입니다. android/ 폴더를 직접 덮어쓰지 마세요.
+
+  1) <application> 태그 안에 meta-data 한 줄을 추가합니다.
+       value 에는 AdMob '앱 ID'(~ 가 들어간 값)를 넣습니다. 광고 단위 ID(/ 가 들어간 값)가 아닙니다!
+       지금 값은 Google 공식 '테스트 앱 ID' 입니다. 출시 전 본인 앱 ID로 교체하세요.
+  2) INTERNET 권한을 명시합니다.
+       @capacitor-community/admob 플러그인 매니페스트에도 INTERNET /
+       ACCESS_NETWORK_STATE 가 선언돼 있어 병합(merge)되지만,
+       나중에 플러그인을 바꾸거나 매니페스트를 정리할 때를 대비해
+       앱 매니페스트에 직접 적어 두면 안전합니다.
+  3) (선택) 플러그인 README 방식처럼 res/values/strings.xml 에
+     <string name="admob_app_id">ca-app-pub-...~...</string> 를 두고
+     android:value="@string/admob_app_id" 로 참조해도 똑같이 동작합니다.
+
+  [적용 완료 · 2026-12-25] 본인 AdMob 앱 ID 반영됨:
+       ca-app-pub-5175436673611927~5488918676
+  www/admob-bridge.js 의 CONFIG 3개 값도 함께 반영 완료.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 광고 요청을 위한 네트워크 권한 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application>
+
+        <!-- ▼▼▼ 이 meta-data 블록을 android/app/src/main/AndroidManifest.xml 의
+             application 태그 안에 그대로 추가하세요 ▼▼▼ -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-5175436673611927~5488918676" />
+        <!-- ▲▲▲ 본인 AdMob 앱 ID 적용 완료 ▲▲▲ -->
+
+    </application>
+
+</manifest>

@@ -1,0 +1,86 @@
+# GitHub Actions 가 실제로 읽는 경로: .github/workflows/build-android.yml
+# (이 저장소에는 권한 문제로 ci/build-android.yml 로만 올라가 있습니다.
+#  이 내용을 GitHub 웹 편집기에서 .github/workflows/build-android.yml 로 추가하면 빌드가 자동 시작됩니다.)
+name: Build Android (APK / AAB)
+
+# main 브랜치에 push 하거나 Actions 탭에서 수동 실행(workflow_dispatch)할 때 빌드합니다.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Capacitor Android build (debug APK + release AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Android platform (if not present)
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Sync web assets and plugins
+        run: npx cap sync android
+
+      - name: Inject AdMob app ID into AndroidManifest.xml
+        run: python3 .github/scripts/inject_admob_meta.py
+
+      - name: Show injected AndroidManifest.xml (AdMob lines)
+        run: grep -n -A3 -B1 "com.google.android.gms.ads.APPLICATION_ID\|ACCESS_NETWORK_STATE" android/app/src/main/AndroidManifest.xml || true
+
+      - name: Build debug APK and release AAB (unsigned)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug bundleRelease
+
+      - name: Collect build outputs
+        run: |
+          mkdir -p artifacts
+          find android/app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -print -exec cp --parents {} artifacts/ \;
+          echo "--- collected ---"
+          find artifacts -type f -exec ls -lh {} \;
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: salary-calc-2027-build-${{ github.run_number }}
+          path: artifacts/**
+          if-no-files-found: error
+          retention-days: 30

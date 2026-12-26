@@ -1,0 +1,22 @@
+# 의존성 / 빌드 산출물
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 서명 키는 절대 커밋하지 말고 별도 안전한 곳에 백업하세요
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties
+
+# 로컬 빌드 산출물 / CI 임시 폴더
+*.apk
+*.aab
+artifacts/
